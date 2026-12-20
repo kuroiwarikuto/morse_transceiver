@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>morse_transceiver</name>
+  <version>0.1.0</version>
+  <description>Bidirectional Morse code translator and real-time signal publisher for ROS 2</description>
+  <maintainer email="kuro.rikuto@gmail.com">Rikuto Kuroiwa</maintainer>
+  <license>BSD-3-Clause</license>
+
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
