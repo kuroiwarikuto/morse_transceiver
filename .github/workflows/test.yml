@@ -1,0 +1,22 @@
+# SPDX-FileCopyrightText: 2026 Rikuto Kuroiwa
+# SPDX-License-Identifier: BSD-3-Clause
+
+name: test
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    container:
+      image: ros:jazzy-ros-base
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Run ROS 2 package test
+        shell: bash
+        run: |
+          mkdir -p ~/ros2_ws/src
+          cp -r "$GITHUB_WORKSPACE" ~/ros2_ws/src/morse_transceiver
+          chmod +x ~/ros2_ws/src/morse_transceiver/test/test.bash
+          ~/ros2_ws/src/morse_transceiver/test/test.bash
