@@ -7,6 +7,8 @@
   <maintainer email="kuro.rikuto@gmail.com">Rikuto Kuroiwa</maintainer>
   <license>BSD-3-Clause</license>
 
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>std_msgs</exec_depend>
 

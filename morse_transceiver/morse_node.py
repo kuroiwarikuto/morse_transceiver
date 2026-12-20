@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: BSD-3-Clause
 
 from collections import deque
+import math
 
 import rclpy
 from rclpy.node import Node
@@ -69,7 +70,16 @@ class MorseTransceiverNode(Node):
     def __init__(self):
         super().__init__('morse_node')
         self.declare_parameter('unit_sec', 0.1)
-        unit_sec = float(self.get_parameter('unit_sec').value)
+        try:
+            unit_sec = float(self.get_parameter('unit_sec').value)
+        except (TypeError, ValueError):
+            unit_sec = 0.1
+
+        if not math.isfinite(unit_sec) or unit_sec <= 0.0:
+            self.get_logger().warning(
+                f'Invalid unit_sec ({unit_sec}); falling back to 0.1'
+            )
+            unit_sec = 0.1
 
         self.code_pub = self.create_publisher(String, 'morse_code_out', 10)
         self.text_pub = self.create_publisher(String, 'morse_text_out', 10)
@@ -82,7 +92,7 @@ class MorseTransceiverNode(Node):
             String, 'morse_code_in', self.code_callback, 10
         )
 
-        self.signal_queue: deque[bool] = deque()
+        self.signal_queue: deque[bool] = deque(maxlen=10000)
         self.timer = self.create_timer(unit_sec, self.timer_callback)
 
     def text_callback(self, msg: String):
