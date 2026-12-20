@@ -1,9 +1,11 @@
 # SPDX-FileCopyrightText: 2026 Rikuto Kuroiwa
 # SPDX-License-Identifier: BSD-3-Clause
 
+from collections import deque
+
 import rclpy
 from rclpy.node import Node
-from std_msgs.msg import String
+from std_msgs.msg import Bool, String
 
 MORSE_TABLE = {
     'A': '.-', 'B': '-...', 'C': '-.-.', 'D': '-..', 'E': '.',
@@ -42,12 +44,37 @@ def decode_morse(code: str) -> str:
     return ' '.join(decoded_words)
 
 
+def morse_to_pulses(morse_code: str) -> list[bool]:
+    pulses: list[bool] = []
+    words = [w.strip() for w in morse_code.strip().split('/') if w.strip()]
+    for w_idx, word in enumerate(words):
+        letters = word.split()
+        for l_idx, letter in enumerate(letters):
+            elements = [ch for ch in letter if ch in ('.', '-')]
+            for e_idx, elem in enumerate(elements):
+                pulses.extend([True] if elem == '.' else [True, True, True])
+                if e_idx < len(elements) - 1:
+                    pulses.append(False)
+            if l_idx < len(letters) - 1:
+                pulses.extend([False] * 3)
+        if w_idx < len(words) - 1:
+            pulses.extend([False] * 7)
+    if pulses:
+        pulses.append(False)
+    return pulses
+
+
 class MorseTransceiverNode(Node):
 
     def __init__(self):
         super().__init__('morse_node')
+        self.declare_parameter('unit_sec', 0.1)
+        unit_sec = float(self.get_parameter('unit_sec').value)
+
         self.code_pub = self.create_publisher(String, 'morse_code_out', 10)
         self.text_pub = self.create_publisher(String, 'morse_text_out', 10)
+        self.signal_pub = self.create_publisher(Bool, 'morse_signal', 10)
+
         self.text_sub = self.create_subscription(
             String, 'morse_text_in', self.text_callback, 10
         )
@@ -55,11 +82,16 @@ class MorseTransceiverNode(Node):
             String, 'morse_code_in', self.code_callback, 10
         )
 
+        self.signal_queue: deque[bool] = deque()
+        self.timer = self.create_timer(unit_sec, self.timer_callback)
+
     def text_callback(self, msg: String):
         encoded = encode_morse(msg.data)
         out = String()
         out.data = encoded
         self.code_pub.publish(out)
+        if encoded:
+            self.signal_queue.extend(morse_to_pulses(encoded))
         self.get_logger().info(f'Encoded: "{msg.data}" -> "{encoded}"')
 
     def code_callback(self, msg: String):
@@ -68,6 +100,12 @@ class MorseTransceiverNode(Node):
         out.data = decoded
         self.text_pub.publish(out)
         self.get_logger().info(f'Decoded: "{msg.data}" -> "{decoded}"')
+
+    def timer_callback(self):
+        if self.signal_queue:
+            out = Bool()
+            out.data = self.signal_queue.popleft()
+            self.signal_pub.publish(out)
 
 
 def main(args=None):
@@ -79,4 +117,5 @@ def main(args=None):
         pass
     finally:
         node.destroy_node()
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
