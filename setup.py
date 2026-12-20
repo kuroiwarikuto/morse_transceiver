@@ -22,6 +22,7 @@ setup(
     license='BSD-3-Clause',
     entry_points={
         'console_scripts': [
+            'morse_node = morse_transceiver.morse_node:main',
         ],
     },
 )
